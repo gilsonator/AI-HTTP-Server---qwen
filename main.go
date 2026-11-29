@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 // --- Models ---
@@ -106,6 +108,16 @@ func (s *Server) handleCreateTask(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 
+	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || mediaType != "application/json" {
+		http.Error(
+			w,
+			"Content-Type must be application/json",
+			http.StatusUnsupportedMediaType,
+		)
+		return
+	}
+
 	if err := dec.Decode(&input); err != nil {
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			http.Error(
@@ -130,9 +142,21 @@ func (s *Server) handleCreateTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	const maxTitleLength = 500
+
 	title := strings.TrimSpace(input.Title)
+
 	if title == "" {
 		http.Error(w, "Title is required", http.StatusBadRequest)
+		return
+	}
+
+	if utf8.RuneCountInString(title) > maxTitleLength {
+		http.Error(
+			w,
+			"Title must be 500 characters or less",
+			http.StatusBadRequest,
+		)
 		return
 	}
 
