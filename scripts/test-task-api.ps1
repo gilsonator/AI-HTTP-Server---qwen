@@ -1,3 +1,6 @@
+# Test script for Task API
+# Includes tests for mediaType and maxTitleLength validations
+
 param(
     [string]$BaseUrl = 'http://localhost:8080'
 )
