@@ -1,0 +1,12 @@
+# Go build output
+*.exe
+*.test
+*.out
+
+# Test output
+scripts/output.txt
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
