@@ -151,26 +151,37 @@ func (s *Server) handleCreateTask(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(task)
 }
 
+func (s *Server) routes() http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("/health", s.handleHealth)
+	mux.HandleFunc("/api/tasks", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			s.handleGetTasks(w, r)
+
+		case http.MethodPost:
+			s.handleCreateTask(w, r)
+
+		default:
+			w.Header().Set("Allow", "GET, POST")
+			http.Error(
+				w,
+				"Method not allowed",
+				http.StatusMethodNotAllowed,
+			)
+		}
+	})
+
+	return mux
+}
+
 // --- Main ---
 
 func main() {
 	repo := NewMemoryRepository()
 	srv := &Server{Repo: repo}
-
-	mux := http.NewServeMux()
-
-	mux.HandleFunc("/health", srv.handleHealth)
-	mux.HandleFunc("/api/tasks", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			srv.handleGetTasks(w, r)
-		case http.MethodPost:
-			srv.handleCreateTask(w, r)
-		default:
-			w.Header().Set("Allow", "GET, POST")
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
+	mux := srv.routes()
 
 	server := &http.Server{
 		Addr:         ":8080",
